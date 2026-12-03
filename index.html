@@ -38,9 +38,9 @@
        DESKTOP
        ═══════════════════════════════════════════════════════════ -->
   <div class="desktop" id="desktop">
-    <div class="desktop-wallpaper-intro" aria-label="Hey, I'm Aayush Gupta — A IT Engineer">
+    <div class="desktop-wallpaper-intro" aria-label="Hi, I'm Aayush Gupta — A IT Engineer">
       <div class="wallpaper-intro-left">
-        <span class="wallpaper-greeting" data-type-text="Hey, I'm">Hey, I'm</span>
+        <span class="wallpaper-greeting" data-type-text="Hi, I'm">Hi, I'm</span>
         <span class="wallpaper-firstname" data-type-text="Aayush">Aayush</span>
         <span class="wallpaper-lastname" data-type-text="Gupta">Gupta</span>
       </div>
@@ -310,7 +310,33 @@
         <h2 class="section-title">Certificates</h2>
       </div>
       <div class="section-body">
-        <div class="cert-gallery">
+        <div class="cert-folder-bar" id="certFolderBar" hidden>
+          <button type="button" class="cert-folder-back" id="certFolderBack">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M10 3L5 8L10 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Back
+          </button>
+          <nav class="cert-breadcrumbs" id="certBreadcrumbs" aria-label="Certificates folder path"></nav>
+        </div>
+
+        <div class="cert-root-view" id="certRootView">
+          <div class="cert-folders-grid">
+            <button type="button" class="cert-folder-card" data-cert-folder="academics">
+              <div class="cert-folder-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none">
+                  <path d="M6 12c0-2.2 1.8-4 4-4h8l4 4h16c2.2 0 4 1.8 4 4v20c0 2.2-1.8 4-4 4H10c-2.2 0-4-1.8-4-4V12z" fill="url(#certFgRoot)"/>
+                  <defs><linearGradient id="certFgRoot" x1="6" y1="8" x2="42" y2="40"><stop stop-color="#FFD54F"/><stop offset="1" stop-color="#FFB300"/></linearGradient></defs>
+                </svg>
+              </div>
+              <div class="cert-folder-meta">
+                <h4>Academics</h4>
+                <span>3 folders</span>
+              </div>
+            </button>
+          </div>
+
+          <div class="cert-gallery">
 
           <div class="cert-card" data-cert-index="0">
             <div class="cert-preview">
@@ -356,6 +382,151 @@
             </div>
           </div>
 
+        </div>
+        </div>
+
+        <div class="cert-folder-view" id="certAcademicsView" hidden>
+          <div class="cert-folders-grid">
+            <button type="button" class="cert-folder-card" data-cert-folder="ble">
+              <div class="cert-folder-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none">
+                  <path d="M6 12c0-2.2 1.8-4 4-4h8l4 4h16c2.2 0 4 1.8 4 4v20c0 2.2-1.8 4-4 4H10c-2.2 0-4-1.8-4-4V12z" fill="url(#certFgBle)"/>
+                  <defs><linearGradient id="certFgBle" x1="6" y1="8" x2="42" y2="40"><stop stop-color="#FFD54F"/><stop offset="1" stop-color="#FFB300"/></linearGradient></defs>
+                </svg>
+              </div>
+              <div class="cert-folder-meta">
+                <h4>BLE</h4>
+                <span>Folder</span>
+              </div>
+            </button>
+
+            <button type="button" class="cert-folder-card" data-cert-folder="see">
+              <div class="cert-folder-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none">
+                  <path d="M6 12c0-2.2 1.8-4 4-4h8l4 4h16c2.2 0 4 1.8 4 4v20c0 2.2-1.8 4-4 4H10c-2.2 0-4-1.8-4-4V12z" fill="url(#certFgSee)"/>
+                  <defs><linearGradient id="certFgSee" x1="6" y1="8" x2="42" y2="40"><stop stop-color="#FFD54F"/><stop offset="1" stop-color="#FFB300"/></linearGradient></defs>
+                </svg>
+              </div>
+              <div class="cert-folder-meta">
+                <h4>SEE</h4>
+                <span>Folder</span>
+              </div>
+            </button>
+
+            <button type="button" class="cert-folder-card" data-cert-folder="slc">
+              <div class="cert-folder-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none">
+                  <path d="M6 12c0-2.2 1.8-4 4-4h8l4 4h16c2.2 0 4 1.8 4 4v20c0 2.2-1.8 4-4 4H10c-2.2 0-4-1.8-4-4V12z" fill="url(#certFgSlc)"/>
+                  <defs><linearGradient id="certFgSlc" x1="6" y1="8" x2="42" y2="40"><stop stop-color="#FFD54F"/><stop offset="1" stop-color="#FFB300"/></linearGradient></defs>
+                </svg>
+              </div>
+              <div class="cert-folder-meta">
+                <h4>SLC</h4>
+                <span>Folder</span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div class="cert-folder-view" id="certSubfolderView" hidden>
+          <div class="cert-empty-folder" id="certEmptyFolder" hidden>
+            <svg width="42" height="42" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              <path d="M6 12c0-2.2 1.8-4 4-4h8l4 4h16c2.2 0 4 1.8 4 4v20c0 2.2-1.8 4-4 4H10c-2.2 0-4-1.8-4-4V12z" fill="url(#certFgEmpty)"/>
+              <defs><linearGradient id="certFgEmpty" x1="6" y1="8" x2="42" y2="40"><stop stop-color="#FFD54F"/><stop offset="1" stop-color="#FFB300"/></linearGradient></defs>
+            </svg>
+            <p id="certEmptyFolderText">This folder is empty.</p>
+          </div>
+
+          <div class="cert-gallery" id="certSubfolderGallery">
+
+          <div class="cert-card" data-cert-index="4">
+            <div class="cert-preview">
+              <img src="./images/certificates/Academics/SLC/Provisional Certificate.jpg" alt="Provisional Certificate" />
+            </div>
+            <div class="cert-info">
+              <h4>Provisional Certificate</h4>
+              <span class="cert-issuer">National Examinations Board</span>
+              <span class="cert-date">2024</span>
+            </div>
+          </div>
+
+          <div class="cert-card" data-cert-index="5">
+            <div class="cert-preview">
+              <img src="./images/certificates/Academics/SEE/Character Certificate.jpg" alt="Character Certificate" />
+            </div>
+            <div class="cert-info">
+              <h4>Character Certificate</h4>
+              <span class="cert-issuer">Triyuga Secondary School</span>
+              <span class="cert-date">2022</span>
+            </div>
+          </div>
+
+          <div class="cert-card" data-cert-index="6">
+            <div class="cert-preview">
+              <img src="./images/certificates/Academics/SLC/Migration Certificate.jpg" alt="Migration Certificate" />
+            </div>
+            <div class="cert-info">
+              <h4>Migration Certificate</h4>
+              <span class="cert-issuer">National Examinations Board</span>
+              <span class="cert-date">2024</span>
+            </div>
+          </div>
+
+          <div class="cert-card" data-cert-index="7">
+            <div class="cert-preview">
+              <img src="./images/certificates/Academics/BLE/BLE Gread Sheet.jpg" alt="Grade Sheet" />
+            </div>
+            <div class="cert-info">
+              <h4>Grade Sheet</h4>
+              <span class="cert-issuer">Triyuga Municipality</span>
+              <span class="cert-date">2020</span>
+            </div>
+          </div>
+
+          <div class="cert-card" data-cert-index="8">
+            <div class="cert-preview">
+              <img src="./images/certificates/Academics/SLC/Academic Transcript.jpg" alt="Academic Transcript" />
+            </div>
+            <div class="cert-info">
+              <h4>Academic Transcript</h4>
+              <span class="cert-issuer">National Examinations Board</span>
+              <span class="cert-date">2024</span>
+            </div>
+          </div>
+
+          <div class="cert-card" data-cert-index="9">
+            <div class="cert-preview">
+              <img src="./images/certificates/Academics/SLC/Character Certificate.jpg" alt="Character Certificate" />
+            </div>
+            <div class="cert-info">
+              <h4>Character Certificate</h4>
+              <span class="cert-issuer">Xavier International Secondary School</span>
+              <span class="cert-date">2024</span>
+            </div>
+          </div>
+
+          <div class="cert-card" data-cert-index="10">
+            <div class="cert-preview">
+              <img src="./images/certificates/Academics/SEE/SEE Certificate.jpg" alt="SEE Certificate" />
+            </div>
+            <div class="cert-info">
+              <h4>SEE Certificate</h4>
+              <span class="cert-issuer">National Examinations Board</span>
+              <span class="cert-date">2022</span>
+            </div>
+          </div>
+
+          <div class="cert-card" data-cert-index="11">
+            <div class="cert-preview">
+              <img src="./images/certificates/Academics/SEE/SEE Gread Sheet.jpg" alt="Gread Sheet" />
+            </div>
+            <div class="cert-info">
+              <h4>Gread Sheet</h4>
+              <span class="cert-issuer">National Examinations Board</span>
+              <span class="cert-date">2022</span>
+            </div>
+          </div>
+          </div>
         </div>
       </div>
     </section>

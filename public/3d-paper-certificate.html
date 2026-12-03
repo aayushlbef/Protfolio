@@ -72,6 +72,54 @@ body{
     "issuer": "GitHub",
     "detail": "GitHub Verified Credential · 2024",
     "src": "/images/certificates/Github Certificate.png"
+  },
+  {
+    "title": "Provisional Certificate",
+    "issuer": "National Examinations Board",
+    "detail": "Provisional Certificate · 2024",
+    "src": "/images/certificates/Academics/SLC/Provisional Certificate.jpg"
+  },
+  {
+    "title": "Character Certificate",
+    "issuer": "Triyuga Secondary School",
+    "detail": "Character Certificate · 2022",
+    "src": "/images/certificates/Academics/SEE/Character Certificate.jpg"
+  },
+  {
+    "title": "Migration Certificate",
+    "issuer": "National Examinations Board",
+    "detail": "Migration Certificate · 2024",
+    "src": "/images/certificates/Academics/SLC/Migration Certificate.jpg"
+  },
+  {
+    "title": "Grade Sheet",
+    "issuer": "Triyuga Municipality",
+    "detail": "Grade Sheet · 2020",
+    "src": "/images/certificates/Academics/BLE/BLE Gread Sheet.jpg"
+  },
+  {
+    "title": "Academic Transcript",
+    "issuer": "National Examinations Board",
+    "detail": "Academic Transcript",
+    "src": "/images/certificates/Academics/SLC/Academic Transcript.jpg"
+  },
+  {
+    "title": "Character Certificate",
+    "issuer": "Xavier International Secondary School",
+    "detail": "Character Certificate",
+    "src": "/images/certificates/Academics/SLC/Character Certificate.jpg"
+  },
+  {
+    "title": "SEE Certificate",
+    "issuer": "National Examinations Board",
+    "detail": "SEE certificate",
+    "src": "/images/certificates/Academics/SEE/SEE Certificate.jpg"
+  },
+  {
+    "title": "Gread Sheet",
+    "issuer": "National Examinations Board",
+    "detail": "Gread Sheet · 2022",
+    "src": "/images/certificates/Academics/SEE/SEE Gread Sheet.jpg"
   }
 ];</script>
 <script>
@@ -244,6 +292,7 @@ function applyPassiveCert(i){
     certTex[0] = t;
     if(old) old.dispose();
     mat.map = t; mat.needsUpdate = true; curCert = i;
+    applySheetAspect(i);
   });
 }
 
@@ -333,7 +382,46 @@ window.addEventListener('message', function(e){
   if(!n) return;
   var i = Math.round(Number(d.index));
   if(!isFinite(i)) return;
-  turnTarget = ((i % n) + n) % n;
+  var targetIdx = ((i % n) + n) % n;
+  if(d.src && (!CERTS[targetIdx] || CERTS[targetIdx].src !== d.src)){
+    var im = new Image();
+    im.onload = function(){
+      certImgs[targetIdx] = im;
+      if(certTex[targetIdx]) certTex[targetIdx].dispose();
+      certTex[targetIdx] = makeCertTexture(targetIdx);
+      if(curCert === targetIdx){
+        mat.map = certTex[targetIdx];
+        mat.needsUpdate = true;
+        applySheetAspect(targetIdx);
+      }
+    };
+    im.src = d.src;
+  }
+  if(d.instant){
+    turnTarget = null;
+    turnGoal = null;
+    curCert = targetIdx;
+    if(certTex[targetIdx]){
+      mat.map = certTex[targetIdx];
+      mat.needsUpdate = true;
+      applySheetAspect(targetIdx);
+    }
+    dragYaw = 0;
+    dragPitch = 0;
+    velYaw = 0;
+    velPitch = 0;
+    zoomTarget = 1;
+    panXTarget = 0;
+    panYTarget = 0;
+    intro = 1;
+    return;
+  }
+  if(targetIdx === curCert){
+    turnTarget = null;
+    turnGoal = null;
+    return;
+  }
+  turnTarget = targetIdx;
   // Clear the latched destination so the new request re-resolves it from
   // wherever the sheet has got to. Without this, a click arriving while a
   // previous turn is still animating is swallowed: the sheet finishes heading
@@ -360,16 +448,47 @@ window.addEventListener('load', function(){
 
 function makeCertTexture(idx){
   idx = idx|0;
-  const c = document.createElement('canvas'); c.width=CW; c.height=CH;
+  const img = certImgs[idx] || null;
+  const c = document.createElement('canvas');
   const ctx = c.getContext('2d');
-  ctx.clearRect(0,0,CW,CH);
-  ctx.save();
-  ctx.scale(CW/TW, CH/TH);          // author on the 1200x1656 grid, render bigger
-  rr(ctx,0,0,TW,TH,26); ctx.clip();
-  drawCert(ctx, idx);
-  ctx.restore();
+
+  if(img && img.naturalWidth > 0 && img.naturalHeight > 0){
+    const maxTex = (renderer && renderer.capabilities && renderer.capabilities.maxTextureSize) || 4096;
+    const scale = Math.min(1, maxTex / Math.max(img.naturalWidth, img.naturalHeight));
+    const cw = Math.max(1, Math.round(img.naturalWidth * scale));
+    const ch = Math.max(1, Math.round(img.naturalHeight * scale));
+    const cornerR = Math.round(Math.min(cw, ch) * 0.018);
+
+    c.width = cw;
+    c.height = ch;
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.save();
+    rr(ctx, 0, 0, cw, ch, cornerR);
+    ctx.clip();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, cw, ch);
+    ctx.restore();
+  } else {
+    c.width = CW;
+    c.height = CH;
+    ctx.clearRect(0, 0, CW, CH);
+    ctx.save();
+    ctx.scale(CW/TW, CH/TH);
+    rr(ctx, 0, 0, TW, TH, 26);
+    ctx.clip();
+    drawCert(ctx, idx);
+    ctx.restore();
+  }
+
   const t = new T.CanvasTexture(c);
-  t.encoding = T.sRGBEncoding; t.anisotropy = 8; t.needsUpdate = true;
+  t.encoding = T.sRGBEncoding;
+  t.minFilter = T.LinearMipmapLinearFilter;
+  t.magFilter = T.LinearFilter;
+  const maxAniso = (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy)
+    ? renderer.capabilities.getMaxAnisotropy() : 8;
+  t.anisotropy = Math.min(16, maxAniso || 8);
+  t.needsUpdate = true;
   return t;
 }
 
@@ -443,8 +562,35 @@ const HOVER_LIGHT = 0.05;
 
 
 /* ---- geometry + the bend ------------------------------------------- */
-const SW = 2.30, SH = 1.626;
-const geo = new T.PlaneGeometry(SW,SH,72,96);
+const BASE_SHEET_MAX = 2.30;
+let SW = 2.30, SH = 1.626;
+let geo = new T.PlaneGeometry(SW,SH,72,96);
+
+function applySheetAspect(idx){
+  const img = certImgs[idx] || null;
+  let nextW = 2.30, nextH = 1.626;
+  if(img && img.naturalWidth > 0 && img.naturalHeight > 0){
+    const aspect = img.naturalWidth / img.naturalHeight;
+    if(aspect >= 1){
+      nextW = BASE_SHEET_MAX;
+      nextH = BASE_SHEET_MAX / aspect;
+    } else {
+      nextH = BASE_SHEET_MAX;
+      nextW = BASE_SHEET_MAX * aspect;
+    }
+  }
+  if(Math.abs(nextW - SW) < 1e-4 && Math.abs(nextH - SH) < 1e-4) return;
+  SW = nextW;
+  SH = nextH;
+  const nextGeo = new T.PlaneGeometry(SW, SH, 72, 96);
+  if(typeof mesh !== 'undefined' && mesh.geometry){
+    mesh.geometry.dispose();
+    mesh.geometry = nextGeo;
+  }
+  geo = nextGeo;
+  uni.uSize.value.set(SW, SH);
+  if(typeof resize === 'function') resize();
+}
 
 const uni = {
   uTime:{value:0}, uAmp:{value:1.18}, uFreq:{value:4.70}, uTwist:{value:1.30},
@@ -632,31 +778,147 @@ function inQuad(px,py){
 }
 
 
+const ZOOM_MIN = 0.7, ZOOM_MAX = 3.5;
+let zoom = 1, zoomTarget = 1, baseScale = 1;
+let panX = 0, panY = 0, panXTarget = 0, panYTarget = 0;
+let panning = false, panLastX = 0, panLastY = 0;
+const activePointers = new Map();
+let pinchDist = 0;
+
+function pointerDistance(){
+  const pts = Array.from(activePointers.values());
+  if(pts.length < 2) return 0;
+  return Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+}
+
+function viewportWorldSize(){
+  const visH = 2 * camera.position.z * Math.tan(T.MathUtils.degToRad(camera.fov) / 2);
+  return { visW: visH * camera.aspect, visH };
+}
+
+function screenToWorld(clientX, clientY){
+  const { visW, visH } = viewportWorldSize();
+  const nx = (clientX / Math.max(1, window.innerWidth)) - 0.5;
+  const ny = 0.5 - (clientY / Math.max(1, window.innerHeight));
+  return { x: nx * visW, y: ny * visH };
+}
+
+function clampPan(){
+  const { visW, visH } = viewportWorldSize();
+  const maxX = Math.max(visW * 0.45, SW * baseScale * zoomTarget * 0.55);
+  const maxY = Math.max(visH * 0.45, SH * baseScale * zoomTarget * 0.55);
+  panXTarget = clamp(panXTarget, -maxX, maxX);
+  panYTarget = clamp(panYTarget, -maxY, maxY);
+}
+
+function zoomAtClientPoint(nextZoom, clientX, clientY){
+  const clamped = clamp(nextZoom, ZOOM_MIN, ZOOM_MAX);
+  if(Math.abs(clamped - zoomTarget) < 1e-5) return;
+  const pt = screenToWorld(clientX, clientY);
+  const ratio = clamped / zoomTarget;
+  panXTarget = pt.x - (pt.x - panXTarget) * ratio;
+  panYTarget = pt.y - (pt.y - panYTarget) * ratio;
+  zoomTarget = clamped;
+  clampPan();
+}
+
+window.addEventListener('contextmenu', e=>{
+  if(!PASSIVE) e.preventDefault();
+});
+
+function postCursorToParent(){
+  if(PASSIVE || window.parent === window) return;
+  window.parent.postMessage({ type: 'cert-cursor-hide' }, '*');
+}
+
 window.addEventListener('pointermove', e=>{
+  if(activePointers.has(e.pointerId)){
+    activePointers.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  }
+  if(!PASSIVE && activePointers.size >= 2){
+    const d = pointerDistance();
+    if(pinchDist > 0 && d > 0){
+      const pts = Array.from(activePointers.values());
+      const cx = (pts[0].x + pts[1].x) * 0.5;
+      const cy = (pts[0].y + pts[1].y) * 0.5;
+      zoomAtClientPoint(zoomTarget * (d / pinchDist), cx, cy);
+    }
+    pinchDist = d;
+    dragging = false;
+    panning = false;
+    return;
+  }
   mouse.tx = (e.clientX/window.innerWidth  - 0.5)*2;
   mouse.ty = (e.clientY/window.innerHeight - 0.5)*2;
+  if(panning){
+    const dx = e.clientX - panLastX, dy = e.clientY - panLastY;
+    panLastX = e.clientX; panLastY = e.clientY;
+    const { visW, visH } = viewportWorldSize();
+    panXTarget += (dx / Math.max(1, window.innerWidth)) * visW;
+    panYTarget -= (dy / Math.max(1, window.innerHeight)) * visH;
+    clampPan();
+    postCursorToParent(e);
+    return;
+  }
   if(dragging){
     const dx=e.clientX-lastPX, dy=e.clientY-lastPY;
     lastPX=e.clientX; lastPY=e.clientY; moved+=Math.abs(dx)+Math.abs(dy);
     dragYaw   += dx*0.0060;                   // glass prints through, so a
     dragPitch  = clamp(dragPitch - dy*0.0045, -PITCH_LIMIT, PITCH_LIMIT);  // full turn is honest
-
+    postCursorToParent(e);
     return;
   }
   overSheet = inQuad(e.clientX,e.clientY);
   hoverTarget = overSheet ? 1 : 0;
+  postCursorToParent(e);
 }, {passive:true});
 
 window.addEventListener('pointerdown', e=>{
-  if(inQuad(e.clientX,e.clientY)){
+  activePointers.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if(!PASSIVE && activePointers.size >= 2){
+    dragging = false;
+    panning = false;
+    pinchDist = pointerDistance();
+    return;
+  }
+  if(!PASSIVE && e.button === 2){
+    panning = true;
+    panLastX = e.clientX;
+    panLastY = e.clientY;
+    return;
+  }
+  if(e.button === 0 && inQuad(e.clientX,e.clientY)){
     dragging=true; moved=0; lastPX=e.clientX; lastPY=e.clientY;
     velYaw=velPitch=0; prevYaw=dragYaw; prevPitch=dragPitch;
   }
 });
-window.addEventListener('pointerup', ()=>{
+function endPointer(e){
+  activePointers.delete(e.pointerId);
+  if(activePointers.size < 2) pinchDist = 0;
+  if(panning){ panning=false; }
   if(dragging){ dragging=false; release=0.6; }
-});
+}
+window.addEventListener('pointerup', endPointer);
+window.addEventListener('pointercancel', endPointer);
 window.addEventListener('pointerleave', ()=>{ overSheet=false; hoverTarget=0; });
+
+window.addEventListener('wheel', e=>{
+  if(PASSIVE) return;
+  e.preventDefault();
+  const factor = Math.exp(-e.deltaY * 0.0014);
+  zoomAtClientPoint(zoomTarget * factor, e.clientX, e.clientY);
+}, {passive:false});
+
+window.addEventListener('dblclick', e=>{
+  if(PASSIVE) return;
+  if(zoomTarget > 1.15){
+    zoomTarget = 1;
+    panXTarget = 0;
+    panYTarget = 0;
+  } else if(inQuad(e.clientX, e.clientY)){
+    zoomAtClientPoint(2.0, e.clientX, e.clientY);
+  }
+});
 
 
 /* ======================================================================
@@ -680,9 +942,10 @@ function resize(){
   // can need its own diagonal to fit, so some clipping is unavoidable at extreme
   // angles - the job here is to keep the resting sheet large and push the
   // cropping out to poses nobody holds.
-  const hCap = 0.80;
+  const hCap = 0.74;
   const wCap = Math.min(0.99, 0.98 + Math.max(0, 1.45 - camera.aspect)*0.45);
-  group.scale.setScalar(Math.min(visH*hCap/SH, visW*wCap/SW));
+  baseScale = Math.min(visH*hCap/SH, visW*wCap/SW);
+  group.scale.setScalar(baseScale * zoom);
 }
 window.addEventListener('resize', resize);
 
@@ -731,11 +994,15 @@ function frame(){
   mouse.y += (mouse.ty-mouse.y)*Math.min(1,dt*3.0);
   const idle = REDUCED ? 0 : 1;
   const rise = 1 - intro;
+  zoom += (zoomTarget - zoom) * Math.min(1, dt*10);
+  panX += (panXTarget - panX) * Math.min(1, dt*12);
+  panY += (panYTarget - panY) * Math.min(1, dt*12);
+  group.scale.setScalar(baseScale * zoom);
   group.rotation.y = dragYaw + mouse.x*0.16 + Math.sin(t*0.23)*0.045*idle;
   group.rotation.x = dragPitch - mouse.y*0.11 + Math.sin(t*0.19)*0.026*idle + rise*0.28;
   group.rotation.z = Math.sin(t*0.27)*0.018*idle;
-  group.position.y = Math.sin(t*0.36)*0.06*idle - rise*0.7;
-  group.position.x = Math.sin(t*0.21)*0.05*idle + mouse.x*0.10;
+  group.position.y = Math.sin(t*0.36)*0.06*idle - rise*0.7 + panY;
+  group.position.x = Math.sin(t*0.21)*0.05*idle + mouse.x*0.10 + panX;
   // Rotation never changes the certificate. Dragging or throwing the paper only
   // spins it; the scan is swapped solely while a card-driven turn is running,
   // and turnIndexAt puts every one of those swaps on an edge-on angle where the
@@ -745,6 +1012,7 @@ function frame(){
     const ci = ((turnIndexAt(dragYaw) % certTex.length) + certTex.length) % certTex.length;
     if(ci !== curCert){
       curCert = ci; mat.map = certTex[ci]; mat.needsUpdate = true;
+      applySheetAspect(ci);
       // driven:false - this is the answer to a request the cards made. Reports
       // that do not match what they asked for are the sheet passing through on
       // the way, and the parent ignores those.
@@ -811,7 +1079,7 @@ function frame(){
   }
 
   buildQuad();
-  const wantCursor = dragging ? 'grabbing' : (overSheet ? 'grab' : '');
+  const wantCursor = panning ? 'move' : (dragging ? 'grabbing' : (overSheet ? 'grab' : ''));
   if(wantCursor !== cursorNow){ cursorNow = wantCursor; document.body.style.cursor = wantCursor; }
 
   renderer.render(scene,camera);
@@ -833,6 +1101,7 @@ function boot(){
     const t2 = certTex[curCert] || certTex[0];
     if(tex) tex.dispose();
     mat.map = t2; mat.needsUpdate = true;
+    applySheetAspect(curCert);
   resize();
   mesh.visible = true; mat.opacity = 0.002;
   renderer.compile(scene,camera); renderer.render(scene,camera);

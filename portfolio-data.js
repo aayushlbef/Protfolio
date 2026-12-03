@@ -123,6 +123,54 @@ export const portfolioData = {
       issuer: 'Certified Program',
       date: '2024',
       image: './images/certificates/cert-04.jpg'
+    },
+    {
+      title: 'Provisional Certificate',
+      issuer: 'National Examinations Board',
+      date: '2024',
+      image: './images/certificates/Academics/SLC/Provisional Certificate.jpg'
+    },
+    {
+      title: 'Character Certificate',
+      issuer: 'Triyuga Secondary School',
+      date: '2022',
+      image: './images/certificates/Academics/SEE/Character Certificate.jpg'
+    },
+    {
+      title: 'Migration Certificate',
+      issuer: 'National Examinations Board',
+      date: '2024',
+      image: './images/certificates/Academics/SLC/Migration Certificate.jpg'
+    },
+    {
+      title: 'Grade Sheet',
+      issuer: 'Triyuga Municipality',
+      date: '2020',
+      image: './images/certificates/Academics/BLE/BLE Gread Sheet.jpg'
+    },
+    {
+      title: 'Academic Transcript',
+      issuer: 'National Examinations Board',
+      date: '2024',
+      image: './images/certificates/Academics/SLC/Academic Transcript.jpg'
+    },
+    {
+      title: 'Character Certificate',
+      issuer: 'Xavier International Secondary School',
+      date: '2024',
+      image: './images/certificates/Academics/SLC/Character Certificate.jpg'
+    },
+    {
+      title: 'SEE Certificate',
+      issuer: 'National Examinations Board',
+      date: '2022',
+      image: './images/certificates/Academics/SEE/SEE Certificate.jpg'
+    },
+    {
+      title: 'Gread Sheet',
+      issuer: 'National Examinations Board',
+      date: '2022',
+      image: './images/certificates/Academics/SEE/SEE Gread Sheet.jpg'
     }
   ],
 

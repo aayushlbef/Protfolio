@@ -43,7 +43,7 @@ function createCursorSVG(color) {
   </svg>`;
 }
 
-export function initCursorSwarm() {
+export function initCursorSwarm({ onInitialBuildComplete } = {}) {
   if (typeof window === 'undefined') return null;
 
   const overlay = document.createElement('div');
@@ -68,6 +68,7 @@ export function initCursorSwarm() {
   const introStartAt = performance.now();
   const INTRO_ORBIT_MS = 1000;
   let introOrbitActive = true;
+  let initialBuildComplete = false;
   let lastBuildEndAt = introStartAt + INTRO_ORBIT_MS + 100;
 
   const builtElements = new WeakSet();
@@ -599,6 +600,10 @@ export function initCursorSwarm() {
       const isBuilding = buildQueue.length > 0 || now <= lastBuildEndAt + 220;
       if (!isBuilding) {
         overlay.classList.remove('is-active');
+        if (!initialBuildComplete) {
+          initialBuildComplete = true;
+          onInitialBuildComplete?.();
+        }
       }
     }
 

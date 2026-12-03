@@ -6,7 +6,7 @@
 import { portfolioData } from './portfolio-data.js';
 import { animate } from 'animejs';
 import { initDesktopBackground } from './desktop-bg.js';
-import { initCertViewer } from './cert-viewer.js';
+import { initCertViewer, resetCertFolders, navigateCertFolder, getCurrentCertFolder } from './cert-viewer.js';
 import { initCursorSwarm } from './cursor-swarm.js';
 
 let swarmController = null;
@@ -141,6 +141,9 @@ export function startClock() {
 export function openSection(sectionId) {
   if (!sectionId) return;
 
+  const targetPin = document.querySelector(`.tb-pin[data-section="${sectionId}"]`);
+  const wasMinimized = targetPin?.getAttribute('data-minimized') === 'true';
+
   document.body.classList.remove('view-desktop');
   document.body.classList.add('view-section');
   document.body.setAttribute('data-active-section', sectionId);
@@ -150,10 +153,15 @@ export function openSection(sectionId) {
   pins.forEach(pin => {
     if (pin.getAttribute('data-section') === sectionId) {
       pin.setAttribute('data-active', 'true');
+      pin.removeAttribute('data-minimized');
     } else {
       pin.removeAttribute('data-active');
     }
   });
+
+  if (sectionId === 'certificates' && !wasMinimized) {
+    resetCertFolders();
+  }
 
   // Reset scroll position on active section body
   const sectionPanel = document.getElementById(`section-${sectionId}`);
@@ -172,7 +180,8 @@ export function openSection(sectionId) {
    5. CLOSE SECTION
    ========================================================================== */
 
-export function closeSection() {
+export function minimizeSection() {
+  const activeSection = document.body.getAttribute('data-active-section');
   document.body.classList.remove('view-section');
   document.body.classList.add('view-desktop');
   document.body.removeAttribute('data-active-section');
@@ -180,6 +189,25 @@ export function closeSection() {
   const pins = document.querySelectorAll('.tb-pin');
   pins.forEach(pin => {
     pin.removeAttribute('data-active');
+    if (activeSection && pin.getAttribute('data-section') === activeSection) {
+      pin.setAttribute('data-minimized', 'true');
+    }
+  });
+}
+
+export function closeSection() {
+  const activeSection = document.body.getAttribute('data-active-section');
+  document.body.classList.remove('view-section');
+  document.body.classList.add('view-desktop');
+  document.body.removeAttribute('data-active-section');
+  resetCertFolders();
+
+  const pins = document.querySelectorAll('.tb-pin');
+  pins.forEach(pin => {
+    pin.removeAttribute('data-active');
+    if (activeSection && pin.getAttribute('data-section') === activeSection) {
+      pin.removeAttribute('data-minimized');
+    }
   });
 }
 
@@ -255,10 +283,16 @@ export function bindNavigation() {
     });
   }
 
-  // Section back buttons: click to return to desktop
+  // Section back/close and minimize buttons
   document.querySelectorAll('.section-back, [data-action="close-section"]').forEach(btn => {
     btn.addEventListener('click', () => {
       closeSection();
+    });
+  });
+
+  document.querySelectorAll('[data-action="minimize-section"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      minimizeSection();
     });
   });
 
@@ -284,6 +318,208 @@ export function bindNavigation() {
   });
 }
 
+function initExplorerChrome() {
+  const CERT_LABELS = {
+    academics: 'Academics',
+    ble: 'BLE',
+    see: 'SEE',
+    slc: 'SLC',
+  };
+
+  let certHistory = ['root'];
+  let certHistoryIdx = 0;
+  let suppressHistoryPush = false;
+
+  const chevronSvg = `<svg class="explorer-chevron" width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const pcSvg = `<svg class="explorer-pc-icon" width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="10.5" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M7 16.5H13M10 14V16.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>`;
+
+  const panels = document.querySelectorAll('.section-panel');
+  const certAddressUpdateFns = [];
+
+  panels.forEach((panel) => {
+    const chrome = panel.querySelector('.section-chrome');
+    if (!chrome) return;
+
+    const sectionId = panel.getAttribute('data-section') || '';
+    const titleEl = chrome.querySelector('.section-title');
+    const sectionTitle = titleEl ? titleEl.textContent.trim() : sectionId;
+
+    chrome.innerHTML = `
+      <div class="explorer-nav">
+        <button type="button" class="explorer-nav-btn" data-explorer="back" title="Back" aria-label="Back">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13 8H3.5M7.5 4L3.5 8L7.5 12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button type="button" class="explorer-nav-btn" data-explorer="forward" title="Forward" aria-label="Forward" disabled>
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3 8H12.5M8.5 4L12.5 8L8.5 12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button type="button" class="explorer-nav-btn" data-explorer="up" title="Up" aria-label="Up">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 13V3.5M4 7.5L8 3.5L12 7.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button type="button" class="explorer-nav-btn" data-explorer="refresh" title="Refresh" aria-label="Refresh">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13.2 8A5.2 5.2 0 1 1 11.7 4.3M13.2 2.8V5.4H10.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="explorer-address-bar" aria-label="Address bar">
+        <button type="button" class="explorer-crumb explorer-crumb-pc" data-explorer-crumb="desktop" title="This PC">
+          ${pcSvg}
+          ${chevronSvg}
+          <span>This PC</span>
+        </button>
+        <div class="explorer-crumbs-trail"></div>
+      </div>
+
+      <div class="explorer-win-controls">
+        <button type="button" class="explorer-win-btn" data-action="minimize-section" title="Minimize" aria-label="Minimize">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M2 6H10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button type="button" class="explorer-win-btn" data-explorer="maximize" title="Restore Down / Maximize" aria-label="Restore Down or Maximize">
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.2"/>
+          </svg>
+        </button>
+        <button type="button" class="explorer-win-btn explorer-win-close" data-action="close-section" title="Close" aria-label="Close">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M2.5 2.5L9.5 9.5M9.5 2.5L2.5 9.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    `;
+
+    const backBtn = chrome.querySelector('[data-explorer="back"]');
+    const forwardBtn = chrome.querySelector('[data-explorer="forward"]');
+    const upBtn = chrome.querySelector('[data-explorer="up"]');
+    const refreshBtn = chrome.querySelector('[data-explorer="refresh"]');
+    const maxBtn = chrome.querySelector('[data-explorer="maximize"]');
+    const pcBtn = chrome.querySelector('[data-explorer-crumb="desktop"]');
+    const trailEl = chrome.querySelector('.explorer-crumbs-trail');
+
+    function renderTrail(certFolder = 'root') {
+      if (!trailEl) return;
+
+      const parts = [chevronSvg];
+      if (sectionId === 'certificates' && certFolder !== 'root') {
+        parts.push(
+          `<button type="button" class="explorer-crumb" data-cert-crumb="root">${sectionTitle}</button>`,
+          chevronSvg
+        );
+        if (certFolder === 'academics') {
+          parts.push(`<span class="explorer-crumb is-current">Academics</span>`);
+        } else {
+          parts.push(
+            `<button type="button" class="explorer-crumb" data-cert-crumb="academics">Academics</button>`,
+            chevronSvg,
+            `<span class="explorer-crumb is-current">${CERT_LABELS[certFolder] || certFolder}</span>`
+          );
+        }
+      } else {
+        parts.push(`<span class="explorer-crumb is-current">${sectionTitle}</span>`);
+      }
+
+      trailEl.innerHTML = parts.join('');
+      trailEl.querySelectorAll('[data-cert-crumb]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          navigateCertFolder(btn.getAttribute('data-cert-crumb'));
+        });
+      });
+
+      if (sectionId === 'certificates') {
+        backBtn.disabled = false;
+        forwardBtn.disabled = certHistoryIdx >= certHistory.length - 1;
+      } else {
+        backBtn.disabled = false;
+        forwardBtn.disabled = true;
+      }
+    }
+
+    renderTrail('root');
+    if (sectionId === 'certificates') {
+      certAddressUpdateFns.push(renderTrail);
+    }
+
+    pcBtn.addEventListener('click', closeSection);
+
+    backBtn.addEventListener('click', () => {
+      if (sectionId === 'certificates' && certHistoryIdx > 0) {
+        certHistoryIdx -= 1;
+        suppressHistoryPush = true;
+        navigateCertFolder(certHistory[certHistoryIdx]);
+        suppressHistoryPush = false;
+        renderTrail(getCurrentCertFolder());
+      } else {
+        closeSection();
+      }
+    });
+
+    forwardBtn.addEventListener('click', () => {
+      if (sectionId === 'certificates' && certHistoryIdx < certHistory.length - 1) {
+        certHistoryIdx += 1;
+        suppressHistoryPush = true;
+        navigateCertFolder(certHistory[certHistoryIdx]);
+        suppressHistoryPush = false;
+        renderTrail(getCurrentCertFolder());
+      }
+    });
+
+    upBtn.addEventListener('click', () => {
+      if (sectionId === 'certificates') {
+        const cur = getCurrentCertFolder();
+        if (cur === 'ble' || cur === 'see' || cur === 'slc') {
+          navigateCertFolder('academics');
+        } else if (cur === 'academics') {
+          navigateCertFolder('root');
+        } else {
+          closeSection();
+        }
+      } else {
+        closeSection();
+      }
+    });
+
+    refreshBtn.addEventListener('click', () => {
+      refreshBtn.classList.remove('is-spinning');
+      void refreshBtn.offsetWidth;
+      refreshBtn.classList.add('is-spinning');
+      const body = panel.querySelector('.section-body');
+      if (body) body.scrollTop = 0;
+      if (sectionId === 'certificates') {
+        suppressHistoryPush = true;
+        navigateCertFolder(getCurrentCertFolder());
+        suppressHistoryPush = false;
+      }
+    });
+
+    maxBtn.addEventListener('click', () => {
+      panel.classList.toggle('is-windowed');
+    });
+  });
+
+  document.addEventListener('cert-folder-change', (e) => {
+    const folder = e.detail?.folder || 'root';
+    if (!suppressHistoryPush) {
+      if (folder === 'root' && certHistory[certHistoryIdx] === 'root') {
+        certHistory = ['root'];
+        certHistoryIdx = 0;
+      } else if (certHistory[certHistoryIdx] !== folder) {
+        certHistory = certHistory.slice(0, certHistoryIdx + 1);
+        certHistory.push(folder);
+        certHistoryIdx = certHistory.length - 1;
+      }
+    }
+    certAddressUpdateFns.forEach((fn) => fn(folder));
+  });
+}
+
 /* ==========================================================================
    7. CUSTOM CURSOR DOT
    ========================================================================== */
@@ -304,6 +540,12 @@ export function initCursorDot() {
   window.addEventListener('mouseover', (e) => {
     const isHovering = Boolean(e.target.closest(hoverSelector));
     cursorDot.classList.toggle('hovering', isHovering);
+  });
+
+  window.addEventListener('message', (e) => {
+    if (e.data?.type === 'cert-cursor-hide') {
+      cursorDot.style.opacity = '0';
+    }
   });
 
   document.addEventListener('mouseleave', () => {
@@ -350,69 +592,55 @@ export function initRevealAnimations() {
 
 export function initWallpaperTyping() {
   const introRoot = document.querySelector('.desktop-wallpaper-intro');
-  if (!introRoot) return;
+  if (!introRoot) return () => {};
 
   const leftEls = Array.from(introRoot.querySelectorAll('.wallpaper-intro-left [data-type-text]'));
   const rightEls = Array.from(introRoot.querySelectorAll('.wallpaper-intro-right [data-type-text]'));
   const groups = [leftEls, rightEls].filter(group => group.length > 0);
-  if (!groups.length) return;
+  if (!groups.length) return () => {};
 
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    groups.flat().forEach(el => {
-      el.textContent = el.dataset.typeText || '';
-    });
-    return;
-  }
+  // Keep text hidden until the cursor swarm finishes building the site
+  groups.flat().forEach(el => {
+    el.textContent = '';
+    el.classList.remove('is-typing');
+  });
 
   const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+  let hasStarted = false;
 
-  async function runGroupLoop(els, startDelay) {
-    els.forEach(el => {
-      el.textContent = '';
+  async function typeGroup(els) {
+    for (const el of els) {
+      const fullText = el.dataset.typeText || '';
+      el.classList.add('is-typing');
+      for (let i = 1; i <= fullText.length; i++) {
+        el.textContent = fullText.slice(0, i);
+        await sleep(75);
+      }
       el.classList.remove('is-typing');
-    });
-
-    await sleep(startDelay);
-
-    const totalLoops = 2;
-    for (let cycle = 0; cycle < totalLoops; cycle++) {
-      // Type each line in sequence
-      for (const el of els) {
-        const fullText = el.dataset.typeText || '';
-        el.classList.add('is-typing');
-        for (let i = 1; i <= fullText.length; i++) {
-          el.textContent = fullText.slice(0, i);
-          await sleep(75);
-        }
-        el.classList.remove('is-typing');
-        await sleep(160);
-      }
-
-      // On the final loop, keep the completed text visible
-      if (cycle === totalLoops - 1) break;
-
-      const lastEl = els[els.length - 1];
-      lastEl.classList.add('is-typing');
-      await sleep(2000);
-      lastEl.classList.remove('is-typing');
-
-      for (let idx = els.length - 1; idx >= 0; idx--) {
-        const el = els[idx];
-        const current = el.textContent || '';
-        el.classList.add('is-typing');
-        for (let i = current.length - 1; i >= 0; i--) {
-          el.textContent = current.slice(0, i);
-          await sleep(35);
-        }
-        el.classList.remove('is-typing');
-      }
-
-      await sleep(400);
+      await sleep(160);
     }
   }
 
-  runGroupLoop(leftEls, 250);
-  runGroupLoop(rightEls, 450);
+  return async function startWallpaperTyping() {
+    if (hasStarted) return;
+    hasStarted = true;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      groups.flat().forEach(el => {
+        el.textContent = el.dataset.typeText || '';
+      });
+      return;
+    }
+
+    await sleep(150);
+    if (leftEls.length) {
+      await typeGroup(leftEls);
+    }
+    if (rightEls.length) {
+      await sleep(220);
+      await typeGroup(rightEls);
+    }
+  };
 }
 
 /* ==========================================================================
@@ -423,9 +651,10 @@ function init() {
   renderDesktopIcons();
   renderTaskbarPins();
   startClock();
+  initExplorerChrome();
   bindNavigation();
   initCursorDot();
-  initWallpaperTyping();
+  const startWallpaperTyping = initWallpaperTyping();
   initRevealAnimations();
 
   // Portfolio ready immediately
@@ -439,7 +668,12 @@ function init() {
   initCertViewer();
 
   // Initialize Multiplayer Cursor Swarm
-  swarmController = initCursorSwarm();
+  swarmController = initCursorSwarm({
+    onInitialBuildComplete: startWallpaperTyping,
+  });
+  if (!swarmController) {
+    startWallpaperTyping();
+  }
 
   console.log('Portfolio ready!');
 }
