@@ -74,6 +74,7 @@ select {
 img {
   display: block;
   max-width: 100%;
+  height: auto;
 }
 
 ul, ol {
@@ -344,10 +345,13 @@ ul, ol {
   inset: 0;
   bottom: 48px;
   opacity: 0;
+  visibility: hidden;
   transform: translateY(30px);
   pointer-events: none;
+  contain: layout style;
   transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1),
-              transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+              transform 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+              visibility 0s linear 0.45s;
   display: flex;
   flex-direction: column;
   background: rgba(8, 8, 12, 0.92);
@@ -364,8 +368,12 @@ body.view-section[data-active-section="skills"]       #section-skills,
 body.view-section[data-active-section="experience"]   #section-experience,
 body.view-section[data-active-section="contact"]      #section-contact {
   opacity: 1;
+  visibility: visible;
   transform: translateY(0);
   pointer-events: auto;
+  transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+              transform 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+              visibility 0s linear 0s;
 }
 
 .section-panel.is-windowed {
@@ -775,6 +783,18 @@ button.explorer-crumb:hover {
   object-fit: cover;
   border-bottom: 1px solid var(--win-glass-border);
   background: rgba(255, 255, 255, 0.03);
+}
+
+.project-preview picture,
+.cert-preview picture {
+  display: block;
+  width: 100%;
+}
+
+.project-preview img,
+.cert-preview img {
+  width: 100%;
+  height: auto;
 }
 
 .project-info {
@@ -2168,6 +2188,25 @@ button.explorer-crumb:hover {
 
 .swarm-building-image.swarm-built {
   clip-path: inset(0 0 0% 0);
+}
+
+/* Defer off-screen card layout & paint inside scrollable sections */
+.project-card,
+.cert-card,
+.skill-category,
+.timeline-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-typing::after {
+    animation: none;
+  }
+  .section-panel,
+  .reveal-up {
+    transition-duration: 0.01s;
+  }
 }
 
 

@@ -8,13 +8,19 @@
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" href="./favicon.png" />
 
-  <!-- Google Fonts: Inter -->
+  <!-- Google Fonts: Inter (non-blocking) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" /></noscript>
 
-  <!-- Font Awesome 6.5.1 -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Font Awesome 6.5.1 (deferred — only used inside section panels & viewer) -->
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+  <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" /></noscript>
+
+  <!-- Preload hero desktop portrait texture for faster LCP -->
+  <link rel="preload" as="image" href="./images/with_mask.webp" fetchpriority="high" type="image/webp" />
 
   <!-- Main stylesheet -->
   <link rel="stylesheet" href="/style.css" />
@@ -79,7 +85,10 @@
           <!-- Left Column: Profile Card -->
           <div class="about-profile-card">
             <div class="about-avatar-wrap">
-              <img src="./images/About Me.JPG" alt="Aayush Kumar Gupta" class="about-avatar" />
+              <picture>
+                <source type="image/webp" srcset="./images/About Me.webp" />
+                <img src="./images/About Me.JPG" alt="Aayush Kumar Gupta" class="about-avatar" width="450" height="800" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="about-profile-info">
               <h3 class="about-name">Aayush Kumar Gupta</h3>
@@ -169,7 +178,10 @@
           <!-- Nepali Date Widget -->
           <div class="project-card">
             <div class="project-preview">
-              <img src="./calendar-window.png" alt="Nepali Date Widget" />
+              <picture>
+                <source type="image/webp" srcset="./images/projects/calendar-window.webp" />
+                <img src="./images/projects/calendar-window.png" alt="Nepali Date Widget" width="545" height="626" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="project-info">
               <h3>Nepali Date Widget</h3>
@@ -190,7 +202,10 @@
           <!-- Health Management System -->
           <div class="project-card">
             <div class="project-preview">
-              <img src="./health.png" alt="Health Management System" />
+              <picture>
+                <source type="image/webp" srcset="./images/projects/health.webp" />
+                <img src="./images/projects/health.png" alt="Health Management System" width="1200" height="625" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="project-info">
               <h3>Health Management System</h3>
@@ -211,7 +226,10 @@
           <!-- Movie Ticket Booking -->
           <div class="project-card">
             <div class="project-preview">
-              <img src="./movie-ticket.png" alt="Movie Ticket Booking" />
+              <picture>
+                <source type="image/webp" srcset="./images/projects/movie-ticket.webp" />
+                <img src="./images/projects/movie-ticket.png" alt="Movie Ticket Booking" width="1200" height="805" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="project-info">
               <h3>Movie Ticket Booking</h3>
@@ -232,7 +250,10 @@
           <!-- Restaurant Management -->
           <div class="project-card">
             <div class="project-preview">
-              <img src="./resturant.png" alt="Restaurant Management" />
+              <picture>
+                <source type="image/webp" srcset="./images/projects/resturant.webp" />
+                <img src="./images/projects/resturant.png" alt="Restaurant Management" width="572" height="642" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="project-info">
               <h3>Restaurant Management</h3>
@@ -253,7 +274,10 @@
           <!-- Terminal Portfolio -->
           <div class="project-card">
             <div class="project-preview">
-              <img src="./terminal.png" alt="Terminal Portfolio" />
+              <picture>
+                <source type="image/webp" srcset="./images/projects/terminal.webp" />
+                <img src="./images/projects/terminal.png" alt="Terminal Portfolio" width="1137" height="702" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="project-info">
               <h3>Terminal Portfolio</h3>
@@ -274,7 +298,10 @@
           <!-- Todo Application -->
           <div class="project-card">
             <div class="project-preview">
-              <img src="./todo.png" alt="Todo Application" />
+              <picture>
+                <source type="image/webp" srcset="./images/projects/todo.webp" />
+                <img src="./images/projects/todo.png" alt="Todo Application" width="1200" height="881" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="project-info">
               <h3>Todo Application</h3>
@@ -340,7 +367,10 @@
 
           <div class="cert-card" data-cert-index="0">
             <div class="cert-preview">
-              <img src="./images/certificates/AI &amp; Robotics 4 - Days Learning Certificates.png" alt="AI &amp; Robotics 4-Days Learning" />
+              <picture>
+                <source type="image/webp" srcset="./images/certificates/AI &amp; Robotics 4 - Days Learning Certificates.webp" />
+                <img src="./images/certificates/AI &amp; Robotics 4 - Days Learning Certificates.png" alt="AI &amp; Robotics 4-Days Learning" width="1600" height="1131" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="cert-info">
               <h4>AI &amp; Robotics 4-Days Learning</h4>
@@ -351,7 +381,10 @@
 
           <div class="cert-card" data-cert-index="1">
             <div class="cert-preview">
-              <img src="./images/certificates/Coursera Foundation of Cyber Security.png" alt="Foundations of Cybersecurity" />
+              <picture>
+                <source type="image/webp" srcset="./images/certificates/Coursera Foundation of Cyber Security.webp" />
+                <img src="./images/certificates/Coursera Foundation of Cyber Security.png" alt="Foundations of Cybersecurity" width="1600" height="1236" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="cert-info">
               <h4>Foundations of Cybersecurity</h4>
@@ -362,7 +395,10 @@
 
           <div class="cert-card" data-cert-index="2">
             <div class="cert-preview">
-              <img src="./images/certificates/Coursera Play It Safe.png" alt="Play It Safe: Manage Security Risks" />
+              <picture>
+                <source type="image/webp" srcset="./images/certificates/Coursera Play It Safe.webp" />
+                <img src="./images/certificates/Coursera Play It Safe.png" alt="Play It Safe: Manage Security Risks" width="1600" height="1236" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="cert-info">
               <h4>Play It Safe: Manage Security Risks</h4>
@@ -373,7 +409,10 @@
 
           <div class="cert-card" data-cert-index="3">
             <div class="cert-preview">
-              <img src="./images/certificates/Github Certificate.png" alt="GitHub Foundations" />
+              <picture>
+                <source type="image/webp" srcset="./images/certificates/Github Certificate.webp" />
+                <img src="./images/certificates/Github Certificate.png" alt="GitHub Foundations" width="1600" height="1131" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="cert-info">
               <h4>GitHub Foundations</h4>
@@ -441,7 +480,10 @@
 
           <div class="cert-card" data-cert-index="4">
             <div class="cert-preview">
-              <img src="./images/certificates/Academics/SLC/Provisional Certificate.jpg" alt="Provisional Certificate" />
+              <picture>
+                <source type="image/webp" srcset="./images/certificates/Academics/SLC/Provisional Certificate.webp" />
+                <img src="./images/certificates/Academics/SLC/Provisional Certificate.jpg" alt="Provisional Certificate" width="1600" height="1158" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="cert-info">
               <h4>Provisional Certificate</h4>
@@ -452,7 +494,10 @@
 
           <div class="cert-card" data-cert-index="5">
             <div class="cert-preview">
-              <img src="./images/certificates/Academics/SEE/Character Certificate.jpg" alt="Character Certificate" />
+              <picture>
+                <source type="image/webp" srcset="./images/certificates/Academics/SEE/Character Certificate.webp" />
+                <img src="./images/certificates/Academics/SEE/Character Certificate.jpg" alt="Character Certificate" width="1600" height="1140" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="cert-info">
               <h4>Character Certificate</h4>
@@ -463,7 +508,10 @@
 
           <div class="cert-card" data-cert-index="6">
             <div class="cert-preview">
-              <img src="./images/certificates/Academics/SLC/Migration Certificate.jpg" alt="Migration Certificate" />
+              <picture>
+                <source type="image/webp" srcset="./images/certificates/Academics/SLC/Migration Certificate.webp" />
+                <img src="./images/certificates/Academics/SLC/Migration Certificate.jpg" alt="Migration Certificate" width="1600" height="1161" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="cert-info">
               <h4>Migration Certificate</h4>
@@ -474,7 +522,10 @@
 
           <div class="cert-card" data-cert-index="7">
             <div class="cert-preview">
-              <img src="./images/certificates/Academics/BLE/BLE Gread Sheet.jpg" alt="Grade Sheet" />
+              <picture>
+                <source type="image/webp" srcset="./images/certificates/Academics/BLE/BLE Gread Sheet.webp" />
+                <img src="./images/certificates/Academics/BLE/BLE Gread Sheet.jpg" alt="Grade Sheet" width="1188" height="1600" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="cert-info">
               <h4>Grade Sheet</h4>
@@ -485,7 +536,10 @@
 
           <div class="cert-card" data-cert-index="8">
             <div class="cert-preview">
-              <img src="./images/certificates/Academics/SLC/Academic Transcript.jpg" alt="Academic Transcript" />
+              <picture>
+                <source type="image/webp" srcset="./images/certificates/Academics/SLC/Academic Transcript.webp" />
+                <img src="./images/certificates/Academics/SLC/Academic Transcript.jpg" alt="Academic Transcript" width="1269" height="1600" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="cert-info">
               <h4>Academic Transcript</h4>
@@ -496,7 +550,10 @@
 
           <div class="cert-card" data-cert-index="9">
             <div class="cert-preview">
-              <img src="./images/certificates/Academics/SLC/Character Certificate.jpg" alt="Character Certificate" />
+              <picture>
+                <source type="image/webp" srcset="./images/certificates/Academics/SLC/Character Certificate.webp" />
+                <img src="./images/certificates/Academics/SLC/Character Certificate.jpg" alt="Character Certificate" width="1140" height="1600" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="cert-info">
               <h4>Character Certificate</h4>
@@ -507,7 +564,10 @@
 
           <div class="cert-card" data-cert-index="10">
             <div class="cert-preview">
-              <img src="./images/certificates/Academics/SEE/SEE Certificate.jpg" alt="SEE Certificate" />
+              <picture>
+                <source type="image/webp" srcset="./images/certificates/Academics/SEE/SEE Certificate.webp" />
+                <img src="./images/certificates/Academics/SEE/SEE Certificate.jpg" alt="SEE Certificate" width="995" height="1600" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="cert-info">
               <h4>SEE Certificate</h4>
@@ -518,7 +578,10 @@
 
           <div class="cert-card" data-cert-index="11">
             <div class="cert-preview">
-              <img src="./images/certificates/Academics/SEE/SEE Gread Sheet.jpg" alt="Gread Sheet" />
+              <picture>
+                <source type="image/webp" srcset="./images/certificates/Academics/SEE/SEE Gread Sheet.webp" />
+                <img src="./images/certificates/Academics/SEE/SEE Gread Sheet.jpg" alt="Gread Sheet" width="992" height="1600" loading="lazy" decoding="async" fetchpriority="low" />
+              </picture>
             </div>
             <div class="cert-info">
               <h4>Gread Sheet</h4>

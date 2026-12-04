@@ -4,8 +4,6 @@
  */
 
 import { portfolioData } from './portfolio-data.js';
-import { animate } from 'animejs';
-import { initDesktopBackground } from './desktop-bg.js';
 import { initCertViewer, resetCertFolders, navigateCertFolder, getCurrentCertFolder } from './cert-viewer.js';
 import { initCursorSwarm } from './cursor-swarm.js';
 
@@ -106,9 +104,13 @@ export function startClock() {
 
   const timeEl = tbClock ? tbClock.querySelector('.clock-time') : null;
   const dateEl = tbClock ? tbClock.querySelector('.clock-date') : null;
+  let lastMinuteKey = '';
 
   function update() {
     const now = new Date();
+    const minuteKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${now.getHours()}-${now.getMinutes()}`;
+    if (minuteKey === lastMinuteKey) return;
+    lastMinuteKey = minuteKey;
 
     // Format: h:mm AM/PM
     let hours = now.getHours();
@@ -488,8 +490,7 @@ function initExplorerChrome() {
 
     refreshBtn.addEventListener('click', () => {
       refreshBtn.classList.remove('is-spinning');
-      void refreshBtn.offsetWidth;
-      refreshBtn.classList.add('is-spinning');
+      requestAnimationFrame(() => refreshBtn.classList.add('is-spinning'));
       const body = panel.querySelector('.section-body');
       if (body) body.scrollTop = 0;
       if (sectionId === 'certificates') {
@@ -661,8 +662,19 @@ function init() {
   document.body.classList.remove('intro-playing');
   document.body.classList.add('intro-done');
 
-  // Initialize Three.js animated desktop background
-  initDesktopBackground();
+  // Create #desktop-bg-canvas synchronously so cursor-swarm hides & animates it on load
+  const desktopEl = document.getElementById('desktop');
+  if (desktopEl && !document.getElementById('desktop-bg-canvas') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const bgCanvas = document.createElement('canvas');
+    bgCanvas.id = 'desktop-bg-canvas';
+    bgCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;';
+    desktopEl.prepend(bgCanvas);
+  }
+
+  // Initialize Three.js animated desktop background (code-split chunk)
+  import('./desktop-bg.js').then(({ initDesktopBackground }) => {
+    initDesktopBackground();
+  });
 
   // Initialize 3D certificate viewer
   initCertViewer();
@@ -674,8 +686,6 @@ function init() {
   if (!swarmController) {
     startWallpaperTyping();
   }
-
-  console.log('Portfolio ready!');
 }
 
 if (document.readyState === 'loading') {

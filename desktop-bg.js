@@ -41,12 +41,15 @@ export function initDesktopBackground() {
   // Respect reduced motion
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  /* ── Create canvas ───────────────────────────────────────────────────── */
-  const canvas = document.createElement('canvas');
-  canvas.id = 'desktop-bg-canvas';
-  canvas.style.cssText =
-    'position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;';
-  desktop.prepend(canvas);
+  /* ── Reuse or create canvas ──────────────────────────────────────────── */
+  let canvas = document.getElementById('desktop-bg-canvas');
+  if (!canvas) {
+    canvas = document.createElement('canvas');
+    canvas.id = 'desktop-bg-canvas';
+    canvas.style.cssText =
+      'position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;';
+    desktop.prepend(canvas);
+  }
 
   /* ── Three.js basics ─────────────────────────────────────────────────── */
   const scene = new THREE.Scene();
@@ -66,14 +69,14 @@ export function initDesktopBackground() {
     powerPreference: 'high-performance',
   });
   renderer.setSize(desktop.clientWidth, desktop.clientHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
 
   /* ── Textures ────────────────────────────────────────────────────────── */
   const textureLoader = new THREE.TextureLoader();
   let characterMaterial = null;
 
   const texWithMask = textureLoader.load(
-    `${import.meta.env.BASE_URL}images/with_mask.png`,
+    `${import.meta.env.BASE_URL}images/with_mask.webp`,
     (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.needsUpdate = true;
@@ -82,7 +85,7 @@ export function initDesktopBackground() {
   );
 
   const texWithoutMask = textureLoader.load(
-    `${import.meta.env.BASE_URL}images/without_mask.png`,
+    `${import.meta.env.BASE_URL}images/without_mask.webp`,
     (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.needsUpdate = true;
@@ -201,9 +204,10 @@ export function initDesktopBackground() {
     : Math.min(vis.height * 0.96, vis.width * 0.52);
   let basePosY = isMobile ? vis.height * 0.05 : -vis.height * 0.02;
 
-  let charGeo = new THREE.PlaneGeometry(pSize, pSize, 32, 32);
+  let charGeo = new THREE.PlaneGeometry(pSize, pSize, 1, 1);
   const charMesh = new THREE.Mesh(charGeo, characterMaterial);
   charMesh.position.set(0, basePosY, 0); // centred
+  charMesh.renderOrder = 1;
   scene.add(charMesh);
 
   /* ── Floating binary particles ───────────────────────────────────────── */
@@ -228,6 +232,7 @@ export function initDesktopBackground() {
   particleGeo.setAttribute('aGlyph', new THREE.BufferAttribute(glyphs, 1));
   particleGeo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
   particleGeo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+  particleGeo.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
 
   /* Create glyph texture atlas (0 and 1) */
   function createGlyphTexture() {
@@ -250,6 +255,7 @@ export function initDesktopBackground() {
 
   const particleUniforms = {
     u_time: { value: 0 },
+    u_boundsY: { value: vis.height * 0.7 },
     u_atlas: { value: createGlyphTexture() },
   };
 
@@ -259,13 +265,19 @@ export function initDesktopBackground() {
       attribute float aGlyph;
       attribute float aSize;
       attribute float aPhase;
+      attribute float aSpeed;
       uniform float u_time;
+      uniform float u_boundsY;
       varying float vGlyph;
       varying float vFade;
       void main() {
         vGlyph = aGlyph;
         vFade = 0.45 + 0.55 * abs(sin(u_time * 1.6 + aPhase));
-        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        vec3 pos = position;
+        float span = max(u_boundsY * 2.0, 0.001);
+        pos.y = mod(pos.y + u_time * aSpeed * 0.18 + u_boundsY, span) - u_boundsY;
+        pos.x += sin(u_time * 0.5 + aPhase) * 0.06;
+        vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
         gl_PointSize = aSize * 60.0 / max(-mvPosition.z, 0.001);
         gl_Position = projectionMatrix * mvPosition;
       }
@@ -286,27 +298,34 @@ export function initDesktopBackground() {
     transparent: true,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
+    depthTest: false,
   });
 
-  scene.add(new THREE.Points(particleGeo, particleMat));
+  const particlePoints = new THREE.Points(particleGeo, particleMat);
+  particlePoints.renderOrder = 2;
+  scene.add(particlePoints);
 
   /* ── Mouse tracking ──────────────────────────────────────────────────── */
   const raycaster = new THREE.Raycaster();
   const mathPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   const hit = new THREE.Vector3();
+  const ndcVec = new THREE.Vector2();
+  let desktopRect = desktop.getBoundingClientRect();
 
   function onPointerMove(clientX, clientY) {
-    const rect = desktop.getBoundingClientRect();
-    const sx = clientX - rect.left;
-    const sy = clientY - rect.top;
+    if (document.body.classList.contains('view-section')) return;
+    const sx = clientX - desktopRect.left;
+    const sy = clientY - desktopRect.top;
 
-    state.normMouseX = sx / rect.width;
-    state.normMouseY = sy / rect.height;
+    state.normMouseX = sx / desktopRect.width;
+    state.normMouseY = sy / desktopRect.height;
 
-    const ndcX = (sx / rect.width) * 2 - 1;
-    const ndcY = -(sy / rect.height) * 2 + 1;
+    ndcVec.set(
+      (sx / desktopRect.width) * 2 - 1,
+      -(sy / desktopRect.height) * 2 + 1
+    );
 
-    raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
+    raycaster.setFromCamera(ndcVec, camera);
     raycaster.ray.intersectPlane(mathPlane, hit);
 
     const half = pSize * 0.5;
@@ -337,12 +356,14 @@ export function initDesktopBackground() {
   function onResize() {
     const w = desktop.clientWidth;
     const h = desktop.clientHeight;
+    desktopRect = desktop.getBoundingClientRect();
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
 
     vis = computeVisible();
+    particleUniforms.u_boundsY.value = vis.height * 0.7;
     const mob = w < 900;
     pSize = mob
       ? Math.min(vis.height * 0.65, vis.width * 0.85)
@@ -350,20 +371,28 @@ export function initDesktopBackground() {
     basePosY = mob ? vis.height * 0.05 : -vis.height * 0.02;
 
     charGeo.dispose();
-    charGeo = new THREE.PlaneGeometry(pSize, pSize, 32, 32);
+    charGeo = new THREE.PlaneGeometry(pSize, pSize, 1, 1);
     charMesh.geometry = charGeo;
     charMesh.position.set(0, basePosY, 0); // centred
   }
 
-  window.addEventListener('resize', onResize);
+  window.addEventListener('resize', onResize, { passive: true });
 
-  /* ── Render loop ─────────────────────────────────────────────────────── */
+  /* ── Render loop (pauses when tab is hidden or section panel is open) ── */
   const clock = new THREE.Clock();
   let lastTime = 0;
+  let rafId = null;
+
+  function shouldPause() {
+    return document.hidden || document.body.classList.contains('view-section');
+  }
 
   function animate() {
-    requestAnimationFrame(animate);
-    if (document.hidden) return;
+    if (shouldPause()) {
+      rafId = null;
+      return;
+    }
+    rafId = requestAnimationFrame(animate);
 
     const t = clock.getElapsedTime();
     const dt = Math.min(t - lastTime, 0.05);
@@ -390,21 +419,28 @@ export function initDesktopBackground() {
     camera.position.y += (-(state.normMouseY - 0.5) * 0.12 - camera.position.y) * 0.04;
     camera.lookAt(0, 0, 0);
 
-    // Particle animation
+    // Particle animation (computed on GPU in vertex shader)
     particleUniforms.u_time.value = t;
-    const pos = particleGeo.attributes.position.array;
-    for (let i = 0; i < config.particleCount; i++) {
-      pos[i * 3 + 1] += speeds[i] * 0.003;
-      pos[i * 3 + 0] += Math.sin(t * 0.5 + i) * 0.001;
-      if (pos[i * 3 + 1] > vis.height * 0.7) {
-        pos[i * 3 + 1] = -vis.height * 0.7;
-      }
-    }
-    particleGeo.attributes.position.needsUpdate = true;
 
     renderer.render(scene, camera);
   }
 
+  function syncLoopState() {
+    if (shouldPause()) {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    } else if (rafId === null) {
+      lastTime = clock.getElapsedTime();
+      rafId = requestAnimationFrame(animate);
+    }
+  }
+
+  document.addEventListener('visibilitychange', syncLoopState);
+  const bodyObserver = new MutationObserver(syncLoopState);
+  bodyObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
   onResize();
-  animate();
+  syncLoopState();
 }

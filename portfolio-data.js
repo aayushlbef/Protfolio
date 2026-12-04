@@ -28,7 +28,7 @@ export const portfolioData = {
     {
       title: 'Nepali Date Widget',
       description: 'An open-source cross-platform desktop widget displaying the Nepali (Bikram Sambat) date. Built with Python and designed for minimal resource usage.',
-      image: './calendar-window.png',
+      image: './images/projects/calendar-window.png',
       technologies: ['Python', 'Tkinter', 'Cross-Platform'],
       github: 'https://github.com/aayushlbef',
       demo: null
@@ -36,7 +36,7 @@ export const portfolioData = {
     {
       title: 'Health Management System',
       description: 'A comprehensive health records management application for tracking patient data, appointments, and medical histories.',
-      image: './health.png',
+      image: './images/projects/health.png',
       technologies: ['C++', 'Database', 'Desktop App'],
       github: 'https://github.com/aayushlbef',
       demo: null
@@ -44,7 +44,7 @@ export const portfolioData = {
     {
       title: 'Movie Ticket Booking',
       description: 'A movie ticket booking application with seat selection, showtime management, and booking confirmation features.',
-      image: './movie-ticket.png',
+      image: './images/projects/movie-ticket.png',
       technologies: ['Python', 'GUI', 'Database'],
       github: 'https://github.com/aayushlbef',
       demo: null
@@ -52,7 +52,7 @@ export const portfolioData = {
     {
       title: 'Restaurant Management',
       description: 'A restaurant order and table management system with menu display, order tracking, and billing functionalities.',
-      image: './resturant.png',
+      image: './images/projects/resturant.png',
       technologies: ['Python', 'Desktop App', 'Database'],
       github: 'https://github.com/aayushlbef',
       demo: null
@@ -60,7 +60,7 @@ export const portfolioData = {
     {
       title: 'Terminal Portfolio',
       description: 'An interactive terminal-style portfolio website that emulates a command-line interface for a unique browsing experience.',
-      image: './terminal.png',
+      image: './images/projects/terminal.png',
       technologies: ['JavaScript', 'HTML/CSS', 'CLI Design'],
       github: 'https://github.com/aayushlbef',
       demo: null
@@ -68,7 +68,7 @@ export const portfolioData = {
     {
       title: 'Todo Application',
       description: 'A clean, feature-rich todo application with task categories, priorities, deadlines, and persistent storage.',
-      image: './todo.png',
+      image: './images/projects/todo.png',
       technologies: ['JavaScript', 'HTML/CSS', 'LocalStorage'],
       github: 'https://github.com/aayushlbef',
       demo: null

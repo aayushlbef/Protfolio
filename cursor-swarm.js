@@ -28,14 +28,14 @@ const AGENT_CONFIGS = [
 
 const SELECTORS = {
   containers:
-    '.about-profile-card, .about-card, .project-card, .cert-card, .skill-category, .timeline-item, .contact-link, .contact-form, .desktop-icon, .tb-btn, .tb-pin, .tray-icon, .tb-clock',
+    '.about-profile-card, .about-card, .project-card, .cert-card, .skill-category, .timeline-item, .contact-link, .contact-form, .desktop-icon, .tb-nepali-widget, .tb-btn, .tb-pin, .tray-icon, .tb-clock',
   texts:
     '.section-title, .about-name, .about-card h4, .about-bio-card p, .about-goals-card p, .project-info h3, .cert-info h4, .contact-heading, .contact-desc, .timeline-content h3',
   images:
     '.about-avatar, .project-preview img, .cert-preview img',
 };
 
-const SMALL_ITEM_SELECTOR = '.desktop-icon, .tb-btn, .tb-pin, .tray-icon, .tb-clock';
+const SMALL_ITEM_SELECTOR = '.desktop-icon, .tb-nepali-widget, .tb-btn, .tb-pin, .tray-icon, .tb-clock';
 
 function createCursorSVG(color) {
   return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -45,6 +45,11 @@ function createCursorSVG(color) {
 
 export function initCursorSwarm({ onInitialBuildComplete } = {}) {
   if (typeof window === 'undefined') return null;
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    onInitialBuildComplete?.();
+    return null;
+  }
 
   const overlay = document.createElement('div');
   overlay.className = 'swarm-overlay is-active';
@@ -80,7 +85,7 @@ export function initCursorSwarm({ onInitialBuildComplete } = {}) {
   const desktopIcons = Array.from(document.querySelectorAll('.desktop-icon'));
   const taskbar = document.getElementById('taskbar');
   const taskbarItems = taskbar
-    ? Array.from(taskbar.querySelectorAll('.tb-btn, .tb-pin, .tray-icon, .tb-clock'))
+    ? Array.from(taskbar.querySelectorAll('.tb-nepali-widget, .tb-btn, .tb-pin, .tray-icon, .tb-clock'))
     : [];
   const bgCanvas = document.getElementById('desktop-bg-canvas');
 
@@ -151,6 +156,9 @@ export function initCursorSwarm({ onInitialBuildComplete } = {}) {
     const now = performance.now();
     lastBuildEndAt = Math.max(lastBuildEndAt, now + durationMs);
     overlay.classList.add('is-active');
+    if (rafId === null && !document.hidden) {
+      rafId = requestAnimationFrame(tick);
+    }
   }
 
   function pickNearbyAgents(cx, cy, count, durationMs, preferredAgent = null) {
@@ -558,27 +566,39 @@ export function initCursorSwarm({ onInitialBuildComplete } = {}) {
     if (buildQueue.length === 0) return;
 
     const freeAgents = agents.filter((a) => a.active && a.busyUntil <= now);
+    if (freeAgents.length === 0) return;
+
+    // Batch layout reads once per dispatch instead of inside the inner loop
+    const queueCenters = buildQueue.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { cx: r.left + r.width * 0.5, cy: r.top + r.height * 0.5 };
+    });
+
     for (let i = 0; i < freeAgents.length && buildQueue.length > 0; i++) {
       const agent = freeAgents[i];
-      // Pick the closest queued element to this free agent so movement looks natural
       let bestIdx = 0;
       let bestDist = Infinity;
       for (let q = 0; q < buildQueue.length; q++) {
-        const r = buildQueue[q].getBoundingClientRect();
-        const d = Math.hypot(r.left + r.width * 0.5 - agent.x, r.top + r.height * 0.5 - agent.y);
+        const { cx, cy } = queueCenters[q];
+        const d = Math.hypot(cx - agent.x, cy - agent.y);
         if (d < bestDist) {
           bestDist = d;
           bestIdx = q;
         }
       }
+      queueCenters.splice(bestIdx, 1);
       const [nextEl] = buildQueue.splice(bestIdx, 1);
       triggerBuildForElement(nextEl, agent);
     }
   }
 
   function tick(now) {
-    rafId = requestAnimationFrame(tick);
-    if (document.hidden) return;
+    if (document.hidden) {
+      rafId = null;
+      return;
+    }
+
+    let keepRunning = true;
 
     if (introOrbitActive) {
       const cx = window.innerWidth * 0.5;
@@ -604,6 +624,7 @@ export function initCursorSwarm({ onInitialBuildComplete } = {}) {
           initialBuildComplete = true;
           onInitialBuildComplete?.();
         }
+        keepRunning = false;
       }
     }
 
@@ -629,14 +650,31 @@ export function initCursorSwarm({ onInitialBuildComplete } = {}) {
 
       a.el.style.transform = `translate3d(${a.x.toFixed(1)}px, ${a.y.toFixed(1)}px, 0)`;
     }
+
+    if (keepRunning) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      rafId = null;
+    }
   }
+
+  function onVisibilityChange() {
+    if (!document.hidden && rafId === null) {
+      const now = performance.now();
+      if (introOrbitActive || buildQueue.length > 0 || now <= lastBuildEndAt + 220) {
+        rafId = requestAnimationFrame(tick);
+      }
+    }
+  }
+  document.addEventListener('visibilitychange', onVisibilityChange);
 
   rafId = requestAnimationFrame(tick);
 
   return {
     triggerSectionBuild,
     destroy() {
-      if (rafId) cancelAnimationFrame(rafId);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('resize', syncAgentCount);
       overlay.remove();
     },
